@@ -2,7 +2,7 @@
     <id>gpu.heater.coder</id>
     <name>GPU-Heater Coder</name>
     <vendor>GPU-Heater</vendor>
-    <description>GPU-Heater Code Assistant &amp; Architect</description>
+    <description>GPU-Heater Code Assistant &amp; Architect. Uses the shared GPU-Heater webview UI.</description>
     <depends>com.intellij.modules.platform</depends>
     <depends>com.intellij.modules.jcef</depends>
 
@@ -34,7 +34,7 @@
 
         <group id="GPUHeaterProjectGroup" text="GPU-Heater">
             <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
-            <action id="GPUHeater.InspectFolder" class="gpu.Heater.coder.InspectFolderAction" text="Inspect Workspace / Folder"/>
+            <action id="GPUHeater.InspectFolder" class="gpu.Heater.coder.InspectFolderAction" text="Inspect Workspace / Folder" description="Analyze this folder with GPU-Heater"/>
         </group>
     </actions>
 </idea-plugin>
