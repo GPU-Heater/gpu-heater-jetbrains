@@ -2,7 +2,11 @@
     <id>gpu.heater.coder</id>
     <name>GPU-Heater Coder</name>
     <vendor>GPU-Heater</vendor>
-    <description>GPU-Heater Code Assistant &amp; Architect. Uses the shared GPU-Heater webview UI.</description>
+    <description>
+        <![CDATA[
+            GPU-Heater Code Assistant &amp; Architect. Uses the shared GPU-Heater webview UI.
+        ]]>
+    </description>
     <depends>com.intellij.modules.platform</depends>
     <depends>com.intellij.modules.jcef</depends>
 

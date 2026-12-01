@@ -1,5 +1,5 @@
 # GPU-Heater Coder
-
+<!-- Plugin description -->
 GPU-Heater Code Assistant & Architect for JetBrains IDEs.
 
 ## 🚀 Features
@@ -14,6 +14,12 @@ GPU-Heater Code Assistant & Architect for JetBrains IDEs.
 *   **Inspect Workspace / Folder**: Right-click any folder in the Project View to run an AI analysis on the directory contents.
 *   **Dedicated Tool Window**: A built-in JCEF-powered chat interface for interactive coding assistance and context sharing.
 
+## 🛠️ Usage
+
+*   **Auto-Complete**: Simply start typing. If enabled, ghost text will appear. Press the designated key (usually Tab) to accept.
+*   **Context Menu**: Right-click in the editor or project explorer to access GPU-Heater actions.
+*   **Chat & Explanation**: Open the `GPU-Heater` tool window anchored on the right side of your IDE to interact with the AI directly.
+
 ## ⚙️ Configuration
 
 To connect the plugin to your backend:
@@ -21,7 +27,7 @@ To connect the plugin to your backend:
 2. Navigate to **Tools > GPU-Heater AI**.
 3. Configure your **Backend API Base URL** (Default is `http://127.0.0.1:2004`).
 4. (Optional) Toggle Auto-Complete and set your preferred language via the tool window interface.
-
+<!-- Plugin description end -->
 ## 📋 Requirements
 
 *   IntelliJ IDEA or any compatible JetBrains IDE (Platform module dependent).
@@ -39,9 +45,3 @@ To connect the plugin to your backend:
 *  Open Settings Menu then Plugins Option
 *  Click gear (right of Installed) and click "Install Plugin from Disk"
 *  Select gpu-heater-jetbrains.zip from Downloads
-
-## 🛠️ Usage
-
-*   **Auto-Complete**: Simply start typing. If enabled, ghost text will appear. Press the designated key (usually Tab) to accept.
-*   **Context Menu**: Right-click in the editor or project explorer to access GPU-Heater actions.
-*   **Chat & Explanation**: Open the `GPU-Heater` tool window anchored on the right side of your IDE to interact with the AI directly.

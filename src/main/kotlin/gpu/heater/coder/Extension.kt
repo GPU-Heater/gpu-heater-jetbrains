@@ -1,8 +1,6 @@
 package gpu.Heater.coder
 
 import com.google.gson.Gson
-import com.google.gson.JsonNull
-import com.google.gson.JsonParser
 import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.CommonDataKeys
@@ -33,6 +31,8 @@ import com.intellij.ui.jcef.JBCefApp
 import com.intellij.ui.jcef.JBCefBrowser
 import com.intellij.ui.jcef.JBCefBrowserBase
 import com.intellij.ui.jcef.JBCefJSQuery
+import java.awt.Component
+import java.awt.Dimension
 import java.awt.Graphics
 import java.awt.Graphics2D
 import java.awt.Rectangle
@@ -51,6 +51,7 @@ import java.util.Base64
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
+import javax.swing.Box
 import javax.swing.BoxLayout
 import javax.swing.JCheckBox
 import javax.swing.JComboBox
@@ -85,8 +86,8 @@ private fun apiBaseUrl(): String = HeaterSettings.instance.state.apiBaseUrl.trim
 
 private fun isAllowedApiPath(value: String?): Boolean {
     return value != null && value.startsWith("/api/") &&
-        !value.startsWith("//") && !value.contains("..") &&
-        !value.contains("://") && !value.contains('\n') && !value.contains('\r')
+            !value.startsWith("//") && !value.contains("..") &&
+            !value.contains("://") && !value.contains('\n') && !value.contains('\r')
 }
 
 private data class ApiResponse(val status: Int, val body: String) {
@@ -162,23 +163,42 @@ class HeaterConfigurable : Configurable {
     override fun getDisplayName(): String = "GPU-Heater"
 
     override fun createComponent(): JComponent {
+        apiUrlField.maximumSize = Dimension(Int.MAX_VALUE, apiUrlField.preferredSize.height)
+        languageCombo.maximumSize = Dimension(Int.MAX_VALUE, languageCombo.preferredSize.height)
+
+        val urlLabel = JLabel("Backend API Base URL (e.g., http://127.0.0.1:2004):").apply {
+            alignmentX = Component.LEFT_ALIGNMENT
+        }
+        apiUrlField.alignmentX = Component.LEFT_ALIGNMENT
+
+        val langLabel = JLabel("Panel language (40 languages supported):").apply {
+            alignmentX = Component.LEFT_ALIGNMENT
+        }
+        languageCombo.alignmentX = Component.LEFT_ALIGNMENT
+        autoCompleteCheckBox.alignmentX = Component.LEFT_ALIGNMENT
+
         component = JPanel().apply {
             layout = BoxLayout(this, BoxLayout.Y_AXIS)
-            add(JLabel("Backend API Base URL (e.g., http://127.0.0.1:2004):"))
+            add(urlLabel)
+            add(Box.createVerticalStrut(4))
             add(apiUrlField)
-            add(JLabel("Panel language (40 languages supported):"))
+            add(Box.createVerticalStrut(12))
+            add(langLabel)
+            add(Box.createVerticalStrut(4))
             add(languageCombo)
+            add(Box.createVerticalStrut(12))
             add(autoCompleteCheckBox)
+            add(Box.createVerticalGlue())
         }
+
         reset()
         return component!!
     }
-
     override fun isModified(): Boolean {
         val settings = HeaterSettings.instance.state
         return apiUrlField.text.trim() != settings.apiBaseUrl ||
-            languageCombo.selectedItem != settings.language ||
-            autoCompleteCheckBox.isSelected != settings.autoCompleteEnabled
+                languageCombo.selectedItem != settings.language ||
+                autoCompleteCheckBox.isSelected != settings.autoCompleteEnabled
     }
 
     override fun apply() {
@@ -257,7 +277,6 @@ private fun collectProjectContext(projectPath: String, includeContents: Boolean)
             sections.add("\n--- $relative ---\n$snippet")
             remainingChars -= snippet.length
         } catch (_: Exception) {
-            // Ignore binary, unreadable, or transient workspace files.
         }
     }
 
@@ -366,8 +385,12 @@ class HeaterToolWindowFactory : ToolWindowFactory, DumbAware {
         if (!isAllowedApiPath(path)) {
             postToWebview(
                 browser,
-                mapOf("type" to "apiResponse", "requestId" to requestId, "ok" to false,
-                    "error" to "Only GPU-Heater API paths are allowed.")
+                mapOf(
+                    "type" to "apiResponse",
+                    "requestId" to requestId,
+                    "ok" to false,
+                    "error" to "Only GPU-Heater API paths are allowed."
+                )
             )
             return
         }
@@ -375,16 +398,16 @@ class HeaterToolWindowFactory : ToolWindowFactory, DumbAware {
         try {
             val method = message["method"]?.toString() ?: "GET"
             val response = HeaterHttpClient.request(path!!, method, message["body"])
-            val parsedData = try {
-                if (response.body.isBlank()) JsonNull.INSTANCE else JsonParser.parseString(response.body)
+            val parsedData: Any? = try {
+                if (response.body.isBlank()) null else gson.fromJson(response.body, Any::class.java)
             } catch (_: Exception) {
-                com.google.gson.JsonPrimitive(response.body)
+                response.body
             }
             val errorText = if (response.isSuccessful) null else {
                 try {
                     val parsed = response.asMap()
                     parsed["error"]?.toString() ?: parsed["message"]?.toString()
-                        ?: "GPU-Heater API returned ${response.status}."
+                    ?: "GPU-Heater API returned ${response.status}."
                 } catch (_: Exception) {
                     "GPU-Heater API returned ${response.status}."
                 }
@@ -401,8 +424,12 @@ class HeaterToolWindowFactory : ToolWindowFactory, DumbAware {
         } catch (e: Exception) {
             postToWebview(
                 browser,
-                mapOf("type" to "apiResponse", "requestId" to requestId, "ok" to false,
-                    "error" to (e.message ?: "GPU-Heater API request failed."))
+                mapOf(
+                    "type" to "apiResponse",
+                    "requestId" to requestId,
+                    "ok" to false,
+                    "error" to (e.message ?: "GPU-Heater API request failed.")
+                )
             )
         }
     }
@@ -416,7 +443,6 @@ class HeaterToolWindowFactory : ToolWindowFactory, DumbAware {
             try {
                 input.getAndSet(null)?.close()
             } catch (_: Exception) {
-                // Closing the stream is best-effort; the reader also observes cancelled.
             }
         }
     }
@@ -426,8 +452,14 @@ class HeaterToolWindowFactory : ToolWindowFactory, DumbAware {
         val path = message["path"]?.toString()
         if (streamId.isBlank()) return
         if (!isAllowedApiPath(path)) {
-            postToWebview(browser, mapOf("type" to "apiStreamError", "streamId" to streamId,
-                "error" to "Only GPU-Heater API paths are allowed."))
+            postToWebview(
+                browser,
+                mapOf(
+                    "type" to "apiStreamError",
+                    "streamId" to streamId,
+                    "error" to "Only GPU-Heater API paths are allowed."
+                )
+            )
             return
         }
 
@@ -463,8 +495,15 @@ class HeaterToolWindowFactory : ToolWindowFactory, DumbAware {
 
                 if (session.cancelled.get()) {
                     input.close()
-                    postToWebview(browser, mapOf("type" to "apiStreamError", "streamId" to streamId,
-                        "error" to "Generation cancelled.", "aborted" to true))
+                    postToWebview(
+                        browser,
+                        mapOf(
+                            "type" to "apiStreamError",
+                            "streamId" to streamId,
+                            "error" to "Generation cancelled.",
+                            "aborted" to true
+                        )
+                    )
                     return@executeOnPooledThread
                 }
 
@@ -473,12 +512,18 @@ class HeaterToolWindowFactory : ToolWindowFactory, DumbAware {
                     val errorMessage = try {
                         val parsed = gson.fromJson(errorBody, Map::class.java) as? Map<*, *>
                         parsed?.get("message")?.toString() ?: parsed?.get("error")?.toString()
-                            ?: "GPU-Heater API returned ${response.statusCode()}."
+                        ?: "GPU-Heater API returned ${response.statusCode()}."
                     } catch (_: Exception) {
                         errorBody.ifBlank { "GPU-Heater API returned ${response.statusCode()}." }
                     }
-                    postToWebview(browser, mapOf("type" to "apiStreamError", "streamId" to streamId,
-                        "error" to errorMessage))
+                    postToWebview(
+                        browser,
+                        mapOf(
+                            "type" to "apiStreamError",
+                            "streamId" to streamId,
+                            "error" to errorMessage
+                        )
+                    )
                     return@executeOnPooledThread
                 }
 
@@ -488,29 +533,42 @@ class HeaterToolWindowFactory : ToolWindowFactory, DumbAware {
                         val count = reader.read(buffer)
                         if (count < 0) break
                         if (count > 0) {
-                            postToWebview(browser, mapOf(
-                                "type" to "apiStreamChunk",
-                                "streamId" to streamId,
-                                "chunk" to String(buffer, 0, count)
-                            ))
+                            postToWebview(
+                                browser,
+                                mapOf(
+                                    "type" to "apiStreamChunk",
+                                    "streamId" to streamId,
+                                    "chunk" to String(buffer, 0, count)
+                                )
+                            )
                         }
                     }
                 }
 
                 if (session.cancelled.get()) {
-                    postToWebview(browser, mapOf("type" to "apiStreamError", "streamId" to streamId,
-                        "error" to "Generation cancelled.", "aborted" to true))
+                    postToWebview(
+                        browser,
+                        mapOf(
+                            "type" to "apiStreamError",
+                            "streamId" to streamId,
+                            "error" to "Generation cancelled.",
+                            "aborted" to true
+                        )
+                    )
                 } else {
                     postToWebview(browser, mapOf("type" to "apiStreamDone", "streamId" to streamId))
                 }
             } catch (e: Exception) {
                 val aborted = session.cancelled.get()
-                postToWebview(browser, mapOf(
-                    "type" to "apiStreamError",
-                    "streamId" to streamId,
-                    "error" to if (aborted) "Generation cancelled." else (e.message ?: "GPU-Heater stream failed."),
-                    "aborted" to aborted
-                ))
+                postToWebview(
+                    browser,
+                    mapOf(
+                        "type" to "apiStreamError",
+                        "streamId" to streamId,
+                        "error" to if (aborted) "Generation cancelled." else (e.message ?: "GPU-Heater stream failed."),
+                        "aborted" to aborted
+                    )
+                )
             } finally {
                 activeStreams.remove(streamId, session)
                 session.cancel()
@@ -530,7 +588,6 @@ class HeaterToolWindowFactory : ToolWindowFactory, DumbAware {
             try {
                 browser.cefBrowser.executeJavaScript(js, currentUrl, 0)
             } catch (_: Exception) {
-                // The tool window may have been disposed while the API request was running.
             }
         }
     }
@@ -565,6 +622,8 @@ class HeaterToolWindowFactory : ToolWindowFactory, DumbAware {
             codiconCss = "$embeddedFontFace\n$codiconCss"
         }
 
+        val injectedQueryCall = query.inject("JSON.stringify(message)")
+
         val bridgeScript = """
             <script>
                 const API_BASE = $apiBase;
@@ -574,7 +633,7 @@ class HeaterToolWindowFactory : ToolWindowFactory, DumbAware {
                 window.vscode = {
                     postMessage: function(message) {
                         try {
-                            window.${query.funcName}(JSON.stringify(message));
+                            $injectedQueryCall
                         } catch (error) {
                             console.error('GPU-Heater IDE bridge error:', error);
                         }
@@ -682,13 +741,11 @@ class HeaterFimListener : DocumentListener {
                                     GhostTextRenderer(completion)
                                 )
                             } catch (_: Exception) {
-                                // The editor may have been closed while the completion was being generated.
                             }
                         }
                     }
                 }
             } catch (_: Exception) {
-                // Do not interrupt typing when the local backend is unavailable.
             }
         }
     }
