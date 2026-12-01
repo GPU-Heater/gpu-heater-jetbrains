@@ -28,6 +28,11 @@ To connect the plugin to your backend:
 *   **JCEF (Java Chromium Embedded Framework)** support must be enabled in your IDE to render the tool window UI.
 *   An active **GPU-Heater backend server** running at the configured API URL to process LLM requests.
 
+## 🚀 Build
+
+*   Open Terminal in project root folder
+*   Type **./gradlew buildPlugin** to terminal
+*   Extension ZIP file located in **build/distributions**
 
 ## 📥 Installation
 *  Download this ZIP from Releases
